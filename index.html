@@ -347,7 +347,7 @@ body.tg .back{display:none!important}
   <section class="view" data-view="sale" hidden>
     <h2>Tickets for sale</h2>
     <p class="lede">Extra tickets we're selling or helping others sell. To buy, message the contact on the listing.</p>
-    <div class="note" style="margin-bottom:16px">⚠️ Tickets marked HELP TO SELL were not purchased by JTS. JTS is not responsible for these tickets or any deal between buyer and seller. Please check everything with the seller before paying.</div>
+    <div class="note" style="margin-bottom:16px"><b>JTS SELLING</b> = our own extra tickets.<br><b>CUSTOMER RESALE</b> = tickets we bought for our customer, now resold by them. Please DM the seller and verify everything yourself.<br>⚠️ <b>HELP TO SELL</b> = not purchased by JTS. JTS is not responsible for these tickets or any deal between buyer and seller. Please verify everything before making any deal.</div>
     <div id="saleList"></div>
     <div class="card">
       <h3>Want us to help sell yours?</h3>
@@ -710,7 +710,7 @@ body.tg .back{display:none!important}
 
 <script>
 /* ====== EDIT THIS ONE LINE: your Apps Script Web app link (ends with /exec) ====== */
-const API_URL = "https://script.google.com/macros/s/AKfycbw14B5als4SDoTNitVfK_udCTvLnzQlYHPV3NuuKOX0_mEaGHBk25n1vao4sAknx8_v5Q/exec";
+const API_URL = "PASTE_YOUR_EXEC_LINK_HERE";
 /* ================================================================================= */
 
 /* ===== JTS MINI APP · client ===== */
@@ -971,7 +971,7 @@ function renderSale(){
       <h4>${esc(x.event)}</h4><div class="evmeta">${esc(x.place||"")}${x.date?" · "+esc(x.date):""}</div>
       <div class="kv">${x.cat?`<div><span>Category</span><b>${esc(x.cat)}</b></div>`:""}${x.details?`<div><span>Details</span><b>${esc(x.details)}</b></div>`:""}${x.remarks?`<div><span>Remarks</span><b>${esc(x.remarks)}</b></div>`:""}</div>
       <div class="sale-price">${price}</div>
-      ${/help/i.test(x.by)?`<p class="hint" style="margin:0">Not purchased by JTS. JTS is not responsible for this ticket.</p>`:""}
+      ${/help/i.test(x.by)?`<p class="hint" style="margin:0">⚠️ Not purchased by JTS. JTS is not responsible for this ticket or any deal between buyer and seller. Please verify everything before making any deal.</p>`:/customer|resale/i.test(x.by)?`<p class="hint" style="margin:0">Bought through JTS for our customer. Please DM the seller and verify everything yourself before paying.</p>`:""}
       ${sold?"":`<div class="evact" style="flex-wrap:wrap">${x.contacts.map(u=>`<a class="btn2 sm" href="https://t.me/${esc(u)}" target="_blank" rel="noopener">💬 @${esc(u)}</a>`).join("")}</div>`}
     </div></div>`;}).join(""):`<p class="hint">No tickets for sale right now. Check back soon ♡</p>`;
 }
