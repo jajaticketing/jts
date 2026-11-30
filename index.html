@@ -1199,13 +1199,18 @@ function quote(){
     const bf=E.booking[r]?E.booking[r]*S.qty:total;
     return {top,r,ccy,allIn:true,total,full:!E.booking[r],bf,tix:total,txn:0,sc:0};
   }
-  return {top,r,ccy,tix:(top[1]+E.feeTicket+top[1]*(E.feePct||0)/100)*S.qty,txn:E.feeTxn,sc,bf:E.booking[r]*S.qty};
+  const tix=(top[1]+E.feeTicket+top[1]*(E.feePct||0)/100)*S.qty;
+  if(E.fullPay&&E.fx){   // payment = full: same sum as the server (ticket + fees converted, plus service charge)
+    const rate=E.fx[r]||1, conv=Math.round((tix+E.feeTxn)*rate*100)/100, total=Math.round((conv+sc)*100)/100;
+    return {top,r,ccy,fullPay:true,full:true,tix,txn:E.feeTxn,sc,conv,rate,bf:total,total};
+  }
+  return {top,r,ccy,tix,txn:E.feeTxn,sc,bf:E.booking[r]*S.qty};
 }
 function renderPay(){
   const q=quote(); if(!q) return;
   $("payNow").textContent=money(q.bf,q.ccy);
   $("payTitle").textContent=q.full?"Pay full amount":"Pay booking fee";
-  $("payLede").textContent=q.full?"All fees must be paid before ticketing, so you pay the full amount now. It's based on your highest choice.":"Pay only the booking fee now. Full payment request comes in Telegram at least 1 day before ticketing. Don't pay the full amount yet.";
+  $("payLede").textContent=q.full?"For this event, you pay the full amount now (ticket, fees and service charge). It's based on your highest choice.":"Pay only the booking fee now. Full payment request comes in Telegram at least 1 day before ticketing. Don't pay the full amount yet.";
   $("bfLbl").textContent=q.full?"Highest choice":"Booking fee";
   $("bfLine").textContent=q.full?`${q.top[0]} × ${S.qty}`:`${q.ccy}${E.booking[q.r]} × ${S.qty}`;
   if(q.allIn){
@@ -1214,6 +1219,15 @@ function renderPay(){
     if(!q.full) rows+=`<tr><td>Less booking fee paid now</td><td>−${money(q.bf,q.ccy)}</td></tr><tr><td><b>Balance later</b></td><td>${money(q.total-q.bf,q.ccy)}</td></tr>`;
     $("estTable").innerHTML=rows;
     $("estNote").textContent=`Based on your highest choice (${q.top[0]}). If we get a cheaper category, we refund the difference. 100% refundable if not secured.`;
+    return;
+  }
+  if(q.fullPay){
+    let rows=`<tr><td>Ticket (${esc(q.top[0])})${E.feeTicket||E.feePct?" incl. "+esc(E.plat)+" fee":""} × ${S.qty}</td><td>${money(q.tix,E.tixCur)}</td></tr>`;
+    if(q.txn) rows+=`<tr><td>${esc(E.plat)} transaction fee</td><td>${money(q.txn,E.tixCur)}</td></tr>`;
+    if(q.rate!==1) rows+=`<tr><td>In ${q.ccy} (today's rate)</td><td>${money(q.conv,q.ccy)}</td></tr>`;
+    rows+=`<tr><td>Jaja service charge × ${S.qty}</td><td>${money(q.sc,q.ccy)}</td></tr><tr><td><b>Total to pay now</b></td><td><b>${money(q.total,q.ccy)}</b></td></tr>`;
+    $("estTable").innerHTML=rows;
+    $("estNote").textContent=`Based on your highest choice (${q.top[0]}). If we get a cheaper ticket, we refund the ticket difference. If ticketing fails, you get a full refund except 50% of the service charge.`;
     return;
   }
   const same=q.ccy===E.tixCur;
@@ -1243,7 +1257,7 @@ function copyText(){return answers().map(([k,v])=>k==="§"?`\n▸ ${v.toUpperCas
 function renderReview(){$("reviewList").innerHTML=answers().map(([k,v])=>k==="§"?`<div class="sec">${esc(v)}</div>`:`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");}
 function renderDone(){
   $("oid").textContent=S.orderId; $("emCopy").textContent=$("em").value;
-  $("tgCopy").innerHTML=`<span class="from">JTS bot</span>📋 COPY OF YOUR ORDER ${esc(S.orderId)}\n\n${esc(copyText())}\n\n${E.allIn&&!E.booking[S.region]?"Full amount paid":"Booking fee paid"}: ${money(S.paid.bf,S.paid.cur)} (${esc(S.pm)})`;
+  $("tgCopy").innerHTML=`<span class="from">JTS bot</span>📋 COPY OF YOUR ORDER ${esc(S.orderId)}\n\n${esc(copyText())}\n\n${(E.allIn&&!E.booking[S.region])||E.fullPay?"Full amount paid":"Booking fee paid"}: ${money(S.paid.bf,S.paid.cur)} (${esc(S.pm)})`;
 }
 async function submitBook(){
   busy(true,"Sending your order…");
@@ -1256,7 +1270,7 @@ async function submitBook(){
       memDm:S.memUp==="DM",payDm:S.payUp==="DM",dmAdmin:dmAdmin()};
     const r=await call("submitBooking",INIT,payload);
     S.orderId=r.id; S.paid=r; DRAFT=null; AGREED=true;
-    ORDERS.unshift({id:r.id,ev:`${E.title} · ${S.qty} ticket(s)`,st:["Checking payment","s-soon"],note:`Booking fee ${money(r.bf,r.cur)}`});
+    ORDERS.unshift({id:r.id,ev:`${E.title} · ${S.qty} ticket(s)`,st:["Checking payment","s-soon"],note:`${E.fullPay||(E.allIn&&!E.booking[S.region])?"Full amount":"Booking fee"} ${money(r.bf,r.cur)}`});
     busy(false); go(S.i+1);
   }catch(err){ busy(false); update(); toast(err.message||"Something went wrong. Please try again."); }
 }
