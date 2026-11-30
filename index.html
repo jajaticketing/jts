@@ -1168,9 +1168,9 @@ function renderAcct(card,region,pm,code){
   if(pm==="wise"||pm==="paypal"){card.innerHTML=`<h3>${pm==="wise"?"Wise":"PayPal"}</h3><div class="note info">Talk to an admin first. We'll confirm the total and send the ${pm==="wise"?"Wise":"PayPal"} email to pay to.</div>`;return;}
   const a=PAY[region];
   card.innerHTML=`<h3>Transfer to</h3>
-    <div class="acct">${a.qrUrl?`<div class="qr has-img"><img src="${esc(a.qrUrl)}" alt="${esc(a.qr)}"></div>`:`<div class="qr">${esc(a.qr)}<br>(ask admin)</div>`}
-    <div class="kv">${a.rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b>${/\d{3}/.test(v)?`<button type="button" class="copy" data-copy="${esc(v)}">Copy</button>`:""}</div>`).join("")}</div></div>
-    ${a.qrUrl?`<p class="hint" style="margin:0">Screenshot the QR, then scan it from your banking app.</p>`:""}
+    <div class="acct">${a.qrOff?"":a.qrUrl?`<div class="qr has-img"><img src="${esc(a.qrUrl)}" alt="${esc(a.qr)}"></div>`:`<div class="qr">${esc(a.qr)}<br>(ask admin)</div>`}
+    <div class="kv">${a.rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b>${/\d{3}|^@/.test(v)?`<button type="button" class="copy" data-copy="${esc(v)}">Copy</button>`:""}</div>`).join("")}</div></div>
+    ${a.qrUrl&&!a.qrOff?`<p class="hint" style="margin:0">Screenshot the QR, then scan it from your banking app.</p>`:""}
     <div class="kv"><div><span>Reference</span><b>${esc(ref)}</b><button type="button" class="copy" data-copy="${esc(ref)}">Copy</button></div></div>`;
 }
 $("dateOpts").addEventListener("change",e=>{ if(e.target.name!=="showDate") return; S.showDate=e.target.value; pickRadio("showDate",S.showDate); update(); });
